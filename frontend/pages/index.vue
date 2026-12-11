@@ -1,0 +1,250 @@
+<script setup lang="ts">
+import { Moon, Radar, Radio, Sun } from 'lucide-vue-next'
+import type { NodeSnapshot } from '~/types/monitor'
+import { formatTimeShort } from '~/utils/format'
+
+const { isDark, initTheme, toggleTheme } = useTheme()
+const {
+  config,
+  snapshot,
+  liveConnected,
+  statConnected,
+  errorMsg,
+  connect,
+  disconnect,
+  fetchNodeHistory,
+} = useMonitor()
+
+const selectedGroup = ref('全部')
+const selectedCountry = ref('ALL')
+const sortBy = ref('default')
+const compact = ref(false)
+const showGlobe = ref(true)
+const highlightedNode = ref<string | null>(null)
+const activeDetailNode = ref<NodeSnapshot | null>(null)
+
+onMounted(() => {
+  initTheme()
+  connect()
+})
+
+onBeforeUnmount(() => {
+  disconnect()
+})
+
+const nodes = computed(() => snapshot.value?.nodes || [])
+
+const groups = computed(() => {
+  const set = new Set<string>(['全部'])
+  for (const n of nodes.value) {
+    const g = config.value.nodes[n.name]?.group || n.gid || 'Default'
+    set.add(g)
+  }
+  return Array.from(set)
+})
+
+const countries = computed(() => {
+  const counts = new Map<string, number>()
+  for (const n of nodes.value) {
+    const code = (n.location || 'xx').toLowerCase()
+    counts.set(code, (counts.get(code) || 0) + 1)
+  }
+  return Array.from(counts.entries())
+    .map(([code, count]) => ({ code, count }))
+    .sort((a, b) => b.count - a.count)
+})
+
+const filteredNodes = computed(() => {
+  let list = [...nodes.value]
+  if (selectedGroup.value !== '全部') {
+    list = list.filter((n) => {
+      const g = config.value.nodes[n.name]?.group || n.gid || 'Default'
+      return g === selectedGroup.value
+    })
+  }
+  if (selectedCountry.value !== 'ALL') {
+    list = list.filter((n) => n.location.toLowerCase() === selectedCountry.value)
+  }
+
+  switch (sortBy.value) {
+    case 'cpu':
+      list.sort((a, b) => b.cpu - a.cpu)
+      break
+    case 'mem':
+      list.sort(
+        (a, b) =>
+          (b.memory_total ? b.memory_used / b.memory_total : 0) -
+          (a.memory_total ? a.memory_used / a.memory_total : 0),
+      )
+      break
+    case 'bw':
+      list.sort((a, b) => b.network_rx + b.network_tx - (a.network_rx + a.network_tx))
+      break
+    case 'ping':
+      list.sort(
+        (a, b) =>
+          (a.ct_ms + a.cu_ms + a.cm_ms) / 3 - (b.ct_ms + b.cu_ms + b.cm_ms) / 3,
+      )
+      break
+  }
+  return list
+})
+
+function onGlobeSelect(name: string) {
+  highlightedNode.value = name
+  const el = document.getElementById(`node-card-${name}`)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+  setTimeout(() => {
+    if (highlightedNode.value === name) highlightedNode.value = null
+  }, 2600)
+}
+</script>
+
+<template>
+  <div class="relative min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)]">
+    <!-- Top Header Bar -->
+    <header
+      class="sticky top-0 z-30 border-b border-white/6 backdrop-blur-md"
+      style="background-color: var(--bg-header)"
+    >
+      <div class="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-2.5">
+          <div
+            class="flex h-7 w-7 items-center justify-center rounded-full border border-[#7cff4d]/40 bg-[#7cff4d]/10 text-[#7cff4d]"
+          >
+            <Radar class="h-4 w-4" />
+          </div>
+          <span class="text-sm font-semibold tracking-wide text-white">
+            {{ config.siteTitle }}
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px]"
+            :class="
+              liveConnected
+                ? 'border-[#7cff4d]/35 bg-[#7cff4d]/10 text-[#7cff4d]'
+                : 'border-white/10 bg-white/5 text-slate-400'
+            "
+          >
+            <Radio class="h-3 w-3" />
+            {{ liveConnected ? 'LIVE 1s' : 'CONNECTING' }}
+          </span>
+          <span
+            v-if="statConnected"
+            class="hidden items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-[10px] text-emerald-300 sm:inline-flex"
+          >
+            STAT DB
+          </span>
+          <span v-if="snapshot" class="hidden font-mono text-[11px] text-slate-500 sm:inline">
+            更新于 {{ formatTimeShort(snapshot.fetched_at) }}
+          </span>
+          <button
+            type="button"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 transition hover:border-[#7cff4d]/45 hover:text-[#7cff4d]"
+            :title="isDark ? '切换到浅色主题' : '切换到暗黑主题'"
+            @click="toggleTheme"
+          >
+            <Sun v-if="isDark" class="h-4 w-4" />
+            <Moon v-else class="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Interactive 3D Dot Globe (Draggable & Clickable by Default, Circular Hit Area) -->
+    <div
+      v-if="showGlobe"
+      class="fixed right-[-30px] bottom-[20px] z-30 hidden h-[440px] w-[440px] rounded-full transition-all duration-300 lg:block xl:right-[18px] xl:top-[220px] xl:h-[520px] xl:w-[520px]"
+      style="clip-path: circle(48% at 50% 50%)"
+    >
+      <DotGlobe
+        :nodes="nodes"
+        :node-overrides="config.nodes"
+        :hub-node="config.globe?.hubNode"
+        :auto-rotate-speed="config.globe?.autoRotateSpeed"
+        :selected-node="highlightedNode"
+        :is-dark="isDark"
+        @select="onGlobeSelect"
+      />
+    </div>
+
+    <!-- Main Container -->
+    <main class="relative z-20 mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6">
+      <div
+        v-if="errorMsg"
+        class="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-300"
+      >
+        {{ errorMsg }}
+      </div>
+
+      <!-- Loading Skeleton -->
+      <div
+        v-if="!snapshot"
+        class="sao-panel flex h-64 items-center justify-center rounded-2xl text-sm text-slate-400"
+      >
+        正在连接监控数据源...
+      </div>
+
+      <template v-else>
+        <!-- Hero Panel: Overview + Cluster Matrix -->
+        <section class="sao-panel rounded-2xl p-5 sm:p-6">
+          <div class="grid grid-cols-1 gap-5 xl:grid-cols-12">
+            <div class="xl:col-span-7">
+              <HeroOverview :overview="snapshot.overview" :config="config" />
+            </div>
+            <div class="xl:col-span-5">
+              <ClusterMatrix
+                :overview="snapshot.overview"
+                :nodes="nodes"
+                @select="activeDetailNode = $event"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Server Matrix Panel -->
+        <section class="sao-panel rounded-2xl p-5 sm:p-6">
+          <FilterBar
+            v-model:selected-group="selectedGroup"
+            v-model:selected-country="selectedCountry"
+            v-model:sort-by="sortBy"
+            v-model:compact="compact"
+            v-model:show-globe="showGlobe"
+            :groups="groups"
+            :countries="countries"
+          />
+
+          <div
+            class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          >
+            <NodeCard
+              v-for="node in filteredNodes"
+              :key="node.name"
+              :node="node"
+              :override="config.nodes[node.name]"
+              :highlighted="highlightedNode === node.name"
+              :compact="compact"
+              @open-detail="activeDetailNode = $event"
+            />
+          </div>
+        </section>
+      </template>
+
+      <footer class="pb-6 text-center text-[11px] text-slate-600">
+        ServerStatus-Stat · Powered by Rust + Nuxt SSG
+      </footer>
+    </main>
+
+    <!-- Node Detail Drawer -->
+    <NodeDetailDrawer
+      :node="activeDetailNode"
+      :override="activeDetailNode ? config.nodes[activeDetailNode.name] : undefined"
+      :fetch-history="fetchNodeHistory"
+      @close="activeDetailNode = null"
+    />
+  </div>
+</template>

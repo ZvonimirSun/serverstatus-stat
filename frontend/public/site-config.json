@@ -1,0 +1,16 @@
+{
+  "siteTitle": "Monitor - ServerStatus",
+  "siteSubtitle": "全站服务器运行健康，系统资源与网络指标持续监控中。",
+  "greetingName": "Guest",
+  "apiBase": "",
+  "upstreamStatsUrl": "/json/stats.json",
+  "liveIntervalMs": 1000,
+  "statSyncIntervalMs": 15000,
+  "showAssetCard": true,
+  "assetHiddenText": "保密",
+  "globe": {
+    "hubNode": "",
+    "autoRotateSpeed": 0.0018
+  },
+  "nodes": {}
+}
