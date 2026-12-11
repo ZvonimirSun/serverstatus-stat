@@ -1,0 +1,44 @@
+# Unified reverse proxy example:
+#   /                -> Nuxt SSG static files (frontend/.output/public)
+#   /json/stats.json -> existing serverstatus-rust (1s real-time)
+#   /api/            -> serverstatus-stat Rust service (historical SQLite stats)
+#
+# Remember to set in site-config.json:
+#   "apiBase": "",
+#   "upstreamStatsUrl": "/json/stats.json"
+
+server {
+    listen 80;
+    server_name status.example.com;
+
+    # 1. Nuxt SSG static frontend
+    root /var/www/serverstatus-stat;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Prevent caching site-config.json so node coordinate edits take effect immediately
+    location = /site-config.json {
+        add_header Cache-Control "no-store, no-cache, must-revalidate";
+    }
+
+    # 2. Existing serverstatus-rust live stats endpoint
+    location = /json/stats.json {
+        proxy_pass http://127.0.0.1:8081/json/stats.json;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        add_header Cache-Control "no-store";
+    }
+
+    # 3. serverstatus-stat historical API
+    location /api/ {
+        proxy_pass http://127.0.0.1:8080/api/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+    }
+}

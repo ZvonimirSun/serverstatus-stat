@@ -1,0 +1,17 @@
+services:
+  serverstatus-stat:
+    image: ghcr.io/zvonimirsun/serverstatus-stat:latest
+    container_name: serverstatus-stat
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      STAT_UPSTREAM_URL: "https://status.example.com/json/stats.json"
+      STAT_POLL_INTERVAL: "15"
+      STAT_RAW_WRITE_INTERVAL: "15"
+      STAT_RETENTION_RAW_HOURS: "48"
+      STAT_RETENTION_ROLLUP_DAYS: "30"
+    volumes:
+      - ./data:/app/data
+      # 挂载自定义站点与节点经纬度配置（改配置后直接刷新页面生效，无需重建镜像）
+      - ./site-config.json:/app/public/site-config.json:ro
