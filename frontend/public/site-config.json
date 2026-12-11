@@ -1,0 +1,66 @@
+{
+  "siteTitle": "Monitor - ServerStatus",
+  "siteSubtitle": "全站服务器运行健康，系统资源与网络指标持续监控中。",
+  "greetingName": "Guest",
+  "matrixText": "STAT",
+  "apiBase": "",
+  "upstreamStatsUrl": "https://tz.ovooo.cc/json/stats.json",
+  "liveIntervalMs": 1000,
+  "statSyncIntervalMs": 15000,
+  "showAssetCard": true,
+  "assetHiddenText": "保密",
+  "globe": {
+    "hubNode": "tz",
+    "autoRotateSpeed": 0.0022
+  },
+  "nodes": {
+    "tz": {
+      "city": "Shanghai",
+      "lat": 31.2304,
+      "lng": 121.4737,
+      "group": "国内"
+    },
+    "ali": {
+      "city": "Shanghai",
+      "lat": 31.2304,
+      "lng": 121.4737,
+      "group": "国内"
+    },
+    "oracle": {
+      "city": "Tokyo",
+      "lat": 35.6762,
+      "lng": 139.6503,
+      "group": "亚太"
+    },
+    "de": {
+      "city": "Frankfurt",
+      "lat": 50.1109,
+      "lng": 8.6821,
+      "group": "欧洲"
+    },
+    "bero": {
+      "city": "Frankfurt",
+      "lat": 50.1109,
+      "lng": 8.6821,
+      "group": "欧洲"
+    },
+    "bwh-us": {
+      "city": "Los Angeles",
+      "lat": 34.0522,
+      "lng": -118.2437,
+      "group": "北美"
+    },
+    "us-land": {
+      "city": "San Jose",
+      "lat": 37.3382,
+      "lng": -121.8863,
+      "group": "北美"
+    },
+    "racknerd": {
+      "city": "Los Angeles",
+      "lat": 34.0522,
+      "lng": -118.2437,
+      "group": "北美"
+    }
+  }
+}

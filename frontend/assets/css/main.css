@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --bg-base: #07090b;
+  --bg-header: rgba(7, 9, 11, 0.85);
+  --bg-panel: linear-gradient(180deg, rgba(16, 21, 28, 0.88) 0%, rgba(11, 15, 20, 0.94) 100%);
+  --bg-card: linear-gradient(180deg, rgba(16, 21, 28, 0.86) 0%, rgba(11, 15, 20, 0.92) 100%);
+  --bg-subtle: rgba(0, 0, 0, 0.35);
+  --bg-control: rgba(255, 255, 255, 0.05);
+  --bg-popover: rgba(13, 18, 24, 0.98);
+  --bg-drawer: #0a0e13;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #7cff4d;
+  --accent-soft: rgba(124, 255, 77, 0.13);
+  --accent-border: rgba(124, 255, 77, 0.38);
+  --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 24px rgba(124, 255, 77, 0.06);
+  --slot-empty: rgba(255, 255, 255, 0.045);
+  --seg-empty: rgba(255, 255, 255, 0.08);
+}
+
+html.light {
+  --bg-base: #f3f5f8;
+  --bg-header: rgba(255, 255, 255, 0.86);
+  --bg-panel: linear-gradient(180deg, #ffffff 0%, #fafbfc 100%);
+  --bg-card: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --bg-control: #f1f5f9;
+  --bg-popover: #ffffff;
+  --bg-drawer: #f8fafc;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent: #38a818;
+  --accent-soft: rgba(56, 168, 24, 0.12);
+  --accent-border: rgba(56, 168, 24, 0.4);
+  --shadow-panel: 0 6px 24px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-card-hover: 0 10px 24px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(56, 168, 24, 0.25);
+  --slot-empty: rgba(15, 23, 42, 0.06);
+  --seg-empty: rgba(15, 23, 42, 0.09);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg-base);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 999px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sao-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(10px);
+}
+
+.sao-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.sao-card:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.sao-card-active {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 1px var(--accent-border), 0 0 28px var(--accent-soft) !important;
+}
+
+.glow-dot {
+  box-shadow: 0 0 8px var(--accent), 0 0 16px var(--accent-soft);
+}
+
+/* Light-mode utility remapping so existing semantic slate/white classes look crisp on white */
+html.light .text-white {
+  color: #0f172a !important;
+}
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #1e293b !important;
+}
+html.light .text-slate-300 {
+  color: #334155 !important;
+}
+html.light .text-slate-400 {
+  color: #475569 !important;
+}
+html.light .text-slate-500 {
+  color: #64748b !important;
+}
+html.light .text-\[\#7cff4d\] {
+  color: #2f9e14 !important;
+}
+html.light .text-emerald-300 {
+  color: #059669 !important;
+}
+html.light .bg-\[\#7cff4d\] {
+  background-color: #38a818 !important;
+}
+html.light .bg-\[\#7cff4d\]\/10,
+html.light .bg-\[\#7cff4d\]\/12,
+html.light .bg-\[\#7cff4d\]\/15 {
+  background-color: rgba(56, 168, 24, 0.12) !important;
+}
+html.light .border-\[\#7cff4d\]\/25,
+html.light .border-\[\#7cff4d\]\/30,
+html.light .border-\[\#7cff4d\]\/35,
+html.light .border-\[\#7cff4d\]\/40,
+html.light .border-\[\#7cff4d\]\/45,
+html.light .border-\[\#7cff4d\]\/50 {
+  border-color: rgba(56, 168, 24, 0.42) !important;
+}
+html.light .bg-black\/30,
+html.light .bg-black\/35,
+html.light .bg-black\/40,
+html.light .bg-black\/45 {
+  background-color: #f1f5f9 !important;
+}
+html.light .bg-white\/5,
+html.light .bg-white\/8,
+html.light .bg-white\/\[0\.02\],
+html.light .bg-white\/\[0\.03\] {
+  background-color: rgba(15, 23, 42, 0.045) !important;
+}
+html.light .border-white\/5,
+html.light .border-white\/6,
+html.light .border-white\/8,
+html.light .border-white\/10,
+html.light .border-white\/12 {
+  border-color: rgba(15, 23, 42, 0.09) !important;
+}
+
+/* uPlot theme overrides */
+.uplot {
+  font-family: var(--font-mono) !important;
+  color: var(--text-secondary) !important;
+}
+.u-legend {
+  font-size: 11px !important;
+  margin-top: 6px !important;
+}
