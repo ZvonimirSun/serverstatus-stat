@@ -5,7 +5,6 @@ import {
   Globe,
   Layers,
   Network,
-  Shield,
   Wifi,
 } from 'lucide-vue-next'
 import type { OverviewStats, SiteConfig } from '~/types/monitor'
@@ -16,7 +15,6 @@ const props = defineProps<{
   config: SiteConfig
 }>()
 
-const showClusterLoad = ref(false)
 const greeting = computed(() => getGreeting())
 
 const sparklinePath = computed(() => {
@@ -31,6 +29,18 @@ const sparklinePath = computed(() => {
       return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`
     })
     .join(' ')
+})
+
+const cpuBars = computed(() => {
+  const base = Math.max(4, Math.min(100, props.overview.avg_cpu))
+  const mem = Math.max(4, Math.min(100, props.overview.avg_mem_percent))
+  return [
+    Math.max(18, base * 0.7),
+    Math.max(24, base * 1.15),
+    Math.max(30, (base + mem) * 0.5),
+    Math.max(22, mem * 0.85),
+    Math.max(16, base * 0.9),
+  ]
 })
 </script>
 
@@ -52,8 +62,10 @@ const sparklinePath = computed(() => {
       </p>
     </div>
 
-    <!-- 6 Metric Cards -->
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>.sao-card]:flex [&>.sao-card]:min-h-[94px] [&>.sao-card]:flex-col [&>.sao-card]:justify-center">
+    <!-- 6 Real-Data Metric Cards (100% computed from stats.json) -->
+    <div
+      class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>.sao-card]:flex [&>.sao-card]:min-h-[94px] [&>.sao-card]:flex-col [&>.sao-card]:justify-center"
+    >
       <!-- 1. Active Connections -->
       <div class="sao-card rounded-xl p-3.5">
         <div class="flex items-center justify-between">
@@ -72,12 +84,11 @@ const sparklinePath = computed(() => {
               TCP {{ formatNumber(overview.total_tcp) }} · UDP {{ formatNumber(overview.total_udp) }}
             </div>
           </div>
-          <!-- Radar visual -->
           <svg viewBox="0 0 36 36" class="h-9 w-9 shrink-0 opacity-85">
-            <circle cx="18" cy="18" r="15" fill="none" stroke="#7cff4d" stroke-opacity="0.18" stroke-width="1.5" />
-            <circle cx="18" cy="18" r="9" fill="none" stroke="#7cff4d" stroke-opacity="0.35" stroke-width="1.5" />
-            <circle cx="18" cy="18" r="3" fill="#7cff4d" />
-            <path d="M18 18 L29 10" stroke="#7cff4d" stroke-width="1.5" stroke-linecap="round" />
+            <circle cx="18" cy="18" r="15" fill="none" stroke="var(--accent)" stroke-opacity="0.2" stroke-width="1.5" />
+            <circle cx="18" cy="18" r="9" fill="none" stroke="var(--accent)" stroke-opacity="0.4" stroke-width="1.5" />
+            <circle cx="18" cy="18" r="3" fill="var(--accent)" />
+            <path d="M18 18 L29 10" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" />
           </svg>
         </div>
       </div>
@@ -103,7 +114,7 @@ const sparklinePath = computed(() => {
             <path
               :d="sparklinePath"
               fill="none"
-              stroke="#7cff4d"
+              stroke="var(--accent)"
               stroke-width="1.8"
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -131,12 +142,11 @@ const sparklinePath = computed(() => {
               {{ overview.total_nodes }} 台)
             </div>
           </div>
-          <!-- Heartbeat SVG -->
           <svg viewBox="0 0 56 26" class="h-7 w-14 shrink-0">
             <polyline
               points="0,14 14,14 19,5 25,22 31,9 36,14 56,14"
               fill="none"
-              stroke="#7cff4d"
+              stroke="var(--accent)"
               stroke-width="1.7"
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -205,62 +215,32 @@ const sparklinePath = computed(() => {
         </div>
       </div>
 
-      <!-- 6. Asset / Cluster Load Card (Click to toggle) -->
-      <div
-        class="sao-card cursor-pointer rounded-xl p-3.5 select-none"
-        title="点击切换 资产总值 / 集群均值"
-        @click="showClusterLoad = !showClusterLoad"
-      >
+      <!-- 6. Average CPU & Memory (Real aggregated metrics from stats.json) -->
+      <div class="sao-card rounded-xl p-3.5">
         <div class="flex items-center justify-between">
-          <div v-if="config.showAssetCard && !showClusterLoad">
-            <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
-              <Shield class="h-3.5 w-3.5 text-[#7cff4d]" />
-              <span>资产总值</span>
-            </div>
-            <div class="mt-1.5 font-mono text-lg font-bold text-white">
-              {{ config.assetHiddenText || '保密' }}
-            </div>
-            <div class="mt-1 text-[10px] text-slate-500">点击可切换集群均值</div>
-          </div>
-          <div v-else>
+          <div>
             <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
               <Cpu class="h-3.5 w-3.5 text-[#7cff4d]" />
-              <span>集群均值</span>
+              <span>平均 CPU</span>
             </div>
-            <div class="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+            <div class="mt-1.5 flex items-baseline gap-1 tabular-nums">
               <span class="font-mono text-lg font-bold text-white">{{
                 overview.avg_cpu.toFixed(1)
-              }}%</span>
-              <span class="text-[11px] text-slate-500">CPU</span>
+              }}</span>
+              <span class="text-[11px] text-slate-500">%</span>
             </div>
             <div class="mt-1 font-mono text-[10px] text-slate-500 tabular-nums">
               平均内存 {{ overview.avg_mem_percent.toFixed(1) }}%
             </div>
           </div>
-          <svg viewBox="0 0 36 36" class="h-9 w-9 shrink-0">
-            <circle cx="18" cy="18" r="13" fill="none" stroke="#1f2937" stroke-width="3" />
-            <circle
-              cx="18"
-              cy="18"
-              r="13"
-              fill="none"
-              stroke="#7cff4d"
-              stroke-width="3"
-              stroke-dasharray="58 82"
-              stroke-linecap="round"
-              transform="rotate(-90 18 18)"
+          <div class="flex h-7 items-end gap-1 opacity-90">
+            <span
+              v-for="(h, i) in cpuBars"
+              :key="i"
+              class="w-1.5 rounded-sm bg-[#7cff4d]"
+              :style="{ height: `${Math.min(100, h)}%`, opacity: 0.45 + i * 0.12 }"
             />
-            <text
-              x="18"
-              y="22"
-              text-anchor="middle"
-              fill="#7cff4d"
-              font-size="11"
-              font-weight="700"
-            >
-              {{ showClusterLoad ? '%' : '¥' }}
-            </text>
-          </svg>
+          </div>
         </div>
       </div>
     </div>

@@ -38,22 +38,15 @@ function randomMockStatus(): SlotStatus {
   return 'high'
 }
 
-function initMockLevels(count: number) {
-  mockLevels.value = Array.from({ length: count }, () => randomMockStatus())
-}
-
 let breathTimer: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
-  initMockLevels(TOTAL_SLOTS)
-  // Gently breathe a few rack slots every 1.4s like WAOR/CFSM-SAO
+  mockLevels.value = Array.from({ length: TOTAL_SLOTS }, () => randomMockStatus())
   breathTimer = setInterval(() => {
     if (!mockLevels.value.length) return
     const next = [...mockLevels.value]
-    const flips = 6
-    for (let i = 0; i < flips; i++) {
-      const idx = Math.floor(Math.random() * next.length)
-      next[idx] = randomMockStatus()
+    for (let i = 0; i < 6; i++) {
+      next[Math.floor(Math.random() * next.length)] = randomMockStatus()
     }
     mockLevels.value = next
   }, 1400)
@@ -85,7 +78,7 @@ const slots = computed<RackSlot[]>(() => {
       node: null,
       isMock: true,
       status: st,
-      badgeText: st === 'high' ? '高吞吐' : st === 'active' ? '活跃传输' : '空闲待机',
+      badgeText: '空置机位',
     }
   })
 })
@@ -97,20 +90,37 @@ const clusterActivityLevel = computed(() => {
   return { text: 'IDLE', cls: 'text-slate-300' }
 })
 
-const hoveredSlot = ref<RackSlot | null>(null)
+const wrapRef = ref<HTMLElement | null>(null)
+const hovered = ref<{
+  slot: RackSlot
+  x: number
+  y: number
+  below: boolean
+} | null>(null)
+
+function onSlotEnter(slot: RackSlot, ev: MouseEvent) {
+  const wrap = wrapRef.value
+  const target = ev.currentTarget as HTMLElement | null
+  if (!wrap || !target) return
+  const wr = wrap.getBoundingClientRect()
+  const tr = target.getBoundingClientRect()
+  const x = Math.max(115, Math.min(wr.width - 115, tr.left - wr.left + tr.width / 2))
+  const y = tr.top - wr.top
+  hovered.value = { slot, x, y, below: y < 110 }
+}
 
 function slotStyle(slot: RackSlot) {
   const alphaBoost = slot.isMock ? 0.82 : 1
   switch (slot.status) {
     case 'high':
       return {
-        backgroundColor: slot.isMock ? 'rgba(92, 214, 48, 0.85)' : '#7cff4d',
+        backgroundColor: slot.isMock ? 'rgba(92, 214, 48, 0.82)' : '#7cff4d',
         boxShadow: slot.isMock ? 'none' : '0 0 10px rgba(124,255,77,0.75)',
         opacity: alphaBoost,
       }
     case 'active':
       return {
-        backgroundColor: slot.isMock ? 'rgba(116, 232, 74, 0.52)' : '#5ae03a',
+        backgroundColor: slot.isMock ? 'rgba(116, 232, 74, 0.5)' : '#5ae03a',
         boxShadow: slot.isMock ? 'none' : '0 0 6px rgba(124,255,77,0.35)',
         opacity: alphaBoost,
       }
@@ -133,7 +143,7 @@ function slotStyle(slot: RackSlot) {
 </script>
 
 <template>
-  <div class="sao-card relative flex h-full flex-col justify-between rounded-2xl p-4">
+  <div ref="wrapRef" class="sao-card relative flex h-full flex-col justify-between rounded-2xl p-4">
     <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
@@ -182,7 +192,7 @@ function slotStyle(slot: RackSlot) {
     <div
       class="my-3 grid gap-1.5 rounded-xl border border-white/6 bg-black/45 p-3"
       style="grid-template-columns: repeat(20, minmax(0, 1fr))"
-      @mouseleave="hoveredSlot = null"
+      @mouseleave="hovered = null"
     >
       <button
         v-for="slot in slots"
@@ -192,63 +202,101 @@ function slotStyle(slot: RackSlot) {
         :class="
           slot.node
             ? 'cursor-pointer ring-1 ring-[#7cff4d]/45 hover:scale-125 hover:ring-white'
-            : 'cursor-default'
+            : 'cursor-default hover:scale-110'
         "
         :style="slotStyle(slot)"
-        @mouseenter="hoveredSlot = slot"
+        @mouseenter="onSlotEnter(slot, $event)"
         @click="slot.node && emit('select', slot.node)"
       />
     </div>
 
-    <!-- Hover Info Strip / Footer Legend -->
-    <div class="flex min-h-[20px] items-center justify-between gap-2 text-[11px] text-slate-500">
-      <template v-if="hoveredSlot && hoveredSlot.node">
-        <div class="flex min-w-0 items-center gap-2 text-slate-200">
-          <CountryFlag :code="hoveredSlot.node.location" :size="14" />
-          <span class="truncate font-medium text-white">{{
-            hoveredSlot.node.alias || hoveredSlot.node.name
-          }}</span>
+    <!-- Floating Hover Tooltip (CFSM-SAO style, zero fabricated metrics) -->
+    <div
+      v-if="hovered"
+      class="pointer-events-none absolute z-40 w-56 -translate-x-1/2 rounded-xl border border-white/12 p-3 text-xs shadow-2xl backdrop-blur-md"
+      style="background-color: var(--bg-popover)"
+      :style="{
+        left: `${hovered.x}px`,
+        top: hovered.below ? `${hovered.y + 24}px` : `${hovered.y - 10}px`,
+        transform: hovered.below ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
+      }"
+    >
+      <template v-if="hovered.slot.node">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex min-w-0 items-center gap-1.5">
+            <CountryFlag :code="hovered.slot.node.location" :size="14" />
+            <span class="truncate font-semibold text-white">{{
+              hovered.slot.node.alias || hovered.slot.node.name
+            }}</span>
+          </div>
           <span
-            class="rounded px-1.5 py-0.2 text-[10px]"
+            class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium"
             :class="
-              hoveredSlot.status === 'offline'
-                ? 'bg-red-500/20 text-red-300'
+              hovered.slot.status === 'offline'
+                ? 'bg-red-500/20 text-red-400'
                 : 'bg-[#7cff4d]/15 text-[#7cff4d]'
             "
           >
-            {{ hoveredSlot.badgeText }}
+            {{ hovered.slot.badgeText }}
           </span>
         </div>
-        <div class="shrink-0 font-mono text-[10px] text-slate-400 tabular-nums">
-          ↑{{ formatSpeed(hoveredSlot.node.network_tx) }} ↓{{
-            formatSpeed(hoveredSlot.node.network_rx)
-          }}
-          · CPU {{ hoveredSlot.node.cpu.toFixed(0) }}%
-        </div>
-      </template>
 
-      <template v-else-if="hoveredSlot && hoveredSlot.isMock">
-        <span class="text-slate-400">
-          机架槽位 #{{ hoveredSlot.index + 1 }} · 视觉填充（前 {{ nodes.length }} 槽为真实节点）
-        </span>
-        <span class="font-mono text-[10px] text-slate-500">{{ hoveredSlot.badgeText }}</span>
+        <div
+          v-if="hovered.slot.node.online"
+          class="mt-2 space-y-1 border-t border-white/8 pt-2 font-mono text-[11px] tabular-nums"
+        >
+          <div class="flex justify-between">
+            <span class="text-slate-400">CPU</span>
+            <span class="text-white">{{ hovered.slot.node.cpu.toFixed(1) }}%</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">内存</span>
+            <span class="text-white">
+              {{
+                hovered.slot.node.memory_total > 0
+                  ? ((hovered.slot.node.memory_used / hovered.slot.node.memory_total) * 100).toFixed(1)
+                  : '0.0'
+              }}%
+            </span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">实时带宽</span>
+            <span class="text-[#7cff4d]">
+              ↑{{ formatSpeed(hovered.slot.node.network_tx) }} · ↓{{
+                formatSpeed(hovered.slot.node.network_rx)
+              }}
+            </span>
+          </div>
+        </div>
+        <p v-else class="mt-2 text-[11px] text-red-400">此服务器已失联，请及时排查处理。</p>
+
+        <div class="mt-2 flex items-center justify-between border-t border-white/8 pt-1.5 text-[10px] text-slate-400">
+          <span>点击方块查看节点历史</span>
+          <span>↗</span>
+        </div>
       </template>
 
       <template v-else>
-        <div class="flex items-center gap-2">
-          <span>在线 {{ overview.online_nodes }} 台</span>
-          <span class="inline-flex items-center gap-1">
-            空闲
-            <span class="h-2 w-2 rounded-[2px] bg-[#7cff4d]/30" />
-            <span class="h-2 w-2 rounded-[2px] bg-[#5ae03a]" />
-            <span class="h-2 w-2 rounded-[2px] bg-[#7cff4d]" />
-            高吞吐
-          </span>
-        </div>
-        <span class="font-mono tabular-nums">
-          总计 {{ overview.total_nodes }} 台 · 机架 {{ slots.length }} 槽
-        </span>
+        <div class="font-semibold text-white">机位 #{{ hovered.slot.index + 1 }}</div>
+        <div class="mt-0.5 text-[10px] text-slate-400">空置机位 · 待接入服务器</div>
       </template>
+    </div>
+
+    <!-- Clean Fixed Footer Legend (CFSM-SAO style) -->
+    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+      <div class="flex items-center gap-2">
+        <span>在线 {{ overview.online_nodes }} 台</span>
+        <span class="inline-flex items-center gap-1">
+          空闲
+          <span class="h-2 w-2 rounded-[2px] bg-[#7cff4d]/30" />
+          <span class="h-2 w-2 rounded-[2px] bg-[#5ae03a]" />
+          <span class="h-2 w-2 rounded-[2px] bg-[#7cff4d]" />
+          高吞吐
+        </span>
+      </div>
+      <span class="font-mono tabular-nums">
+        总计 {{ overview.total_nodes }} 台 · 机架 {{ slots.length }} 槽
+      </span>
     </div>
   </div>
 </template>

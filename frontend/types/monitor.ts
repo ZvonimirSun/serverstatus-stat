@@ -128,13 +128,10 @@ export interface SiteConfig {
   siteTitle: string
   siteSubtitle: string
   greetingName: string
-  matrixText: string
   apiBase: string
   upstreamStatsUrl: string
   liveIntervalMs: number
   statSyncIntervalMs: number
-  showAssetCard: boolean
-  assetHiddenText: string
   globe: {
     hubNode?: string
     autoRotateSpeed?: number

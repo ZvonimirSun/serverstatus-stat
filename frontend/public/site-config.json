@@ -6,8 +6,6 @@
   "upstreamStatsUrl": "/json/stats.json",
   "liveIntervalMs": 1000,
   "statSyncIntervalMs": 15000,
-  "showAssetCard": true,
-  "assetHiddenText": "保密",
   "globe": {
     "hubNode": "",
     "autoRotateSpeed": 0.0018
