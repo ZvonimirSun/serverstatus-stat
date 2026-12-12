@@ -347,6 +347,8 @@ function renderFrame(time: number) {
 }
 
 function onPointerDown(e: PointerEvent) {
+  e.preventDefault()
+  e.stopPropagation()
   dragging = true
   dragMoved = false
   lastX = e.clientX
@@ -357,6 +359,8 @@ function onPointerDown(e: PointerEvent) {
 
 function onPointerMove(e: PointerEvent) {
   if (!dragging) return
+  e.preventDefault()
+  e.stopPropagation()
   const dx = e.clientX - lastX
   const dy = e.clientY - lastY
   if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true
@@ -403,10 +407,13 @@ onBeforeUnmount(() => {
 <template>
   <canvas
     ref="canvasRef"
-    class="h-full w-full cursor-grab select-none active:cursor-grabbing"
+    class="h-full w-full touch-none cursor-grab select-none active:cursor-grabbing"
+    style="touch-action: none"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
     @pointercancel="dragging = false"
+    @touchstart.prevent.stop
+    @touchmove.prevent.stop
   />
 </template>

@@ -1,6 +1,6 @@
 [package]
 name = "serverstatus-stat"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Lightweight stats collector, SQLite time-series store and API server for ServerStatus-Rust"
 
